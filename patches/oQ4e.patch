@@ -1,0 +1,163 @@
+diff --git a/native/mistral5.inc b/native/mistral5.inc
+index 12fe5a7..1336c5a 100644
+--- a/native/mistral5.inc
++++ b/native/mistral5.inc
+@@ -254,7 +254,7 @@ typedef struct {
+ } M5LayerDesc;
+ 
+ typedef struct {
+-    uint32_t hidden, eps_bits;
++    uint32_t hidden, mxfp4_experts;
+     float eps, max_forget, clamp_scale, routed_scale;
+     uint32_t heads, dim;
+     uint32_t idx_heads, idx_dim, idx_topk;
+@@ -500,7 +500,9 @@ bool emlx_mistral5_forward(void *handle,
+         size_t off_moe_logits, off_moe_latent, off_moe_hidden, off_moe_mix, off_moe_sel, off_moe_wt;
+         size_t off_moe_grp = 0, off_moe_gcnt = 0, off_moe_slot_out = 0;
+         size_t off_all_status, off_all_ids;
+-        bool use_moe_grp = (count > 1u);
++        // Grouped kernels unpack Q3. MXFP4 uses the ungrouped MTP kernels
++        // with the same selected-expert table and token-major grid.
++        bool use_moe_grp = (count > 1u && !cfg->mxfp4_experts);
+         size_t off_idx_qn = 0, off_idx_q = 0, off_idx_k = 0, off_idx_w = 0, off_idx_sc = 0, off_idx_ind = 0;
+         size_t off_final_h = 0, off_logits = 0, off_winners = 0;
+         bool has_any_idx = false;
+@@ -868,7 +870,7 @@ bool emlx_mistral5_forward(void *handle,
+                     [encoder dispatchThreads:MTLSizeMake((size_t)(cfg->moe_inter / 4) * SimdWidth, slots, 1)
+                        threadsPerThreadgroup:MTLSizeMake(threads, 1, 1)];
+                 } else {
+-                    id<MTLComputePipelineState> w1p = p->moe_w1_act;
++                    id<MTLComputePipelineState> w1p = cfg->mxfp4_experts ? p->mxfp4_moe_w1_act : p->moe_w1_act;
+                     size_t threads = w1p.maxTotalThreadsPerThreadgroup >= 128 ? 128 : SimdWidth;
+                     [encoder setComputePipelineState:w1p];
+                     [encoder setBytes:&ms length:sizeof(ms) atIndex:0];
+@@ -922,7 +924,7 @@ bool emlx_mistral5_forward(void *handle,
+                         [encoder dispatchThreads:MTLSizeMake((size_t)(cfg->latent / 4) * SimdWidth, slots, 1)
+                            threadsPerThreadgroup:MTLSizeMake(threads, 1, 1)];
+                     } else {
+-                        [encoder setComputePipelineState:p->moe_w2_combine];
++                        [encoder setComputePipelineState:(cfg->mxfp4_experts ? p->mxfp4_moe_w2_combine : p->moe_w2_combine)];
+                         [encoder setBytes:&ms length:sizeof(ms) atIndex:0];
+                         [encoder setBuffer:linear->staging offset:off_moe_sel atIndex:1];
+                         [encoder setBuffer:linear->staging offset:off_moe_wt atIndex:2];
+@@ -1033,7 +1035,7 @@ bool emlx_mistral5_forward(void *handle,
+                         [encoder dispatchThreads:MTLSizeMake((size_t)(cfg->latent / 4) * SimdWidth, slots, 1)
+                            threadsPerThreadgroup:MTLSizeMake(threads, 1, 1)];
+                     } else {
+-                        [encoder setComputePipelineState:p->moe_w2_combine];
++                        [encoder setComputePipelineState:(cfg->mxfp4_experts ? p->mxfp4_moe_w2_combine : p->moe_w2_combine)];
+                         [encoder setBytes:&ms length:sizeof(ms) atIndex:0];
+                         [encoder setBuffer:linear->staging offset:off_moe_sel atIndex:1];
+                         [encoder setBuffer:linear->staging offset:off_moe_wt atIndex:2];
+diff --git a/src/mistral5.rs b/src/mistral5.rs
+index 0a9e84c..62f9fc1 100644
+--- a/src/mistral5.rs
++++ b/src/mistral5.rs
+@@ -420,7 +420,7 @@ struct M5LayerDesc {
+ #[derive(Clone, Copy)]
+ struct M5RunConfig {
+     hidden: u32,
+-    eps_bits: u32,
++    mxfp4_experts: u32,
+     eps: f32,
+     max_forget: f32,
+     clamp_scale: f32,
+@@ -739,6 +739,7 @@ struct GpuMistral5 {
+     lm_head_id: Option<usize>,
+     dense_inter: usize,
+     moe_inter: usize,
++    mxfp4_experts: bool,
+     max_tile: usize,
+     mtp: Option<GpuMtp>,
+     pending_gdp_restore: Option<usize>,
+@@ -970,6 +971,7 @@ impl GpuMistral5 {
+         let zeros = vec![0u8; empty_table_bytes];
+         let mut layers = Vec::with_capacity(types.len());
+         let mut plane_bytes_seen = 0usize;
++        let mut mxfp4_seen = None;
+         let idx_cfg_ok = cfg.idx_heads.is_some_and(|h| (1..=8).contains(&h)) && cfg.idx_dim == Some(128);
+         let idx_heads = cfg.idx_heads.unwrap_or(4);
+         let idx_dim = cfg.idx_dim.unwrap_or(128);
+@@ -1053,8 +1055,29 @@ impl GpuMistral5 {
+                 let Some(up) = check_q8_packed(c, &format!("{mlp}.routed_expert_up_proj"))? else { return Ok(None) };
+                 let w1_name = format!("{mlp}.switch_mlp.w1");
+                 let w2_name = format!("{mlp}.switch_mlp.w2");
+-                let pb1 = c.expert_plane_bytes(&w1_name)?;
+-                let pb2 = c.expert_plane_bytes(&w2_name)?;
++                // Affine Q3 and native MXFP4 have different scales, strides and kernels.
++                let (mx, pb1, pb2) = match (
++                    c.mxfp4_plane_bytes(&w1_name)?, c.mxfp4_plane_bytes(&w2_name)?,
++                ) {
++                    (Some(a), Some(b)) => {
++                        if a as usize != cfg.latent * moe_inter / 32 * 17 {
++                            return Err(format!("unexpected MXFP4 expert shape at layer {i}"));
++                        }
++                        (true, a, b)
++                    }
++                    (None, None) => {
++                        let a = c.expert_plane_bytes(&w1_name)?;
++                        let b = c.expert_plane_bytes(&w2_name)?;
++                        if a as usize != cfg.latent * moe_inter / 64 * 28 {
++                            return Err(format!("unsupported affine expert shape at layer {i}"));
++                        }
++                        (false, a, b)
++                    }
++                    _ => return Err(format!("inconsistent expert pair at layer {i}")),
++                };
++                if mxfp4_seen.replace(mx).is_some_and(|last| last != mx) {
++                    return Err("mixed MoE layouts across Mistral layers".into());
++                }
+                 if pb1 != pb2 || pb1 == 0 {
+                     return Ok(None);
+                 }
+@@ -1136,6 +1159,7 @@ impl GpuMistral5 {
+             lm_head_id,
+             dense_inter,
+             moe_inter,
++            mxfp4_experts: mxfp4_seen.unwrap_or(false),
+             max_tile,
+             mtp,
+             pending_gdp_restore: None,
+@@ -1455,6 +1479,11 @@ impl GpuMistral5 {
+         start_pos: usize,
+         emit_greedy: bool,
+     ) -> Result<Option<(Vec<f32>, Option<u32>)>, String> {
++        // The original batched prefill path unpacks affine Q3 only.
++        // Use forward_chunk_tiled with the native FP4 kernels instead.
++        if self.mxfp4_experts {
++            return Ok(None);
++        }
+         let min_tok = m5_prefill_min_tokens();
+         if min_tok == 0
+             || tokens.len() < min_tok
+@@ -1525,7 +1554,7 @@ impl GpuMistral5 {
+             }
+             let run_cfg = M5RunConfig {
+                 hidden: hidden as u32,
+-                eps_bits: 0,
++                mxfp4_experts: u32::from(self.mxfp4_experts),
+                 eps: cfg.eps,
+                 max_forget: cfg.max_forget,
+                 clamp_scale: cfg.clamp,
+@@ -2082,7 +2111,7 @@ impl GpuMistral5 {
+ 
+             let run_cfg = M5RunConfig {
+                 hidden: hidden as u32,
+-                eps_bits: 0,
++                mxfp4_experts: u32::from(self.mxfp4_experts),
+                 eps: cfg.eps,
+                 max_forget: cfg.max_forget,
+                 clamp_scale: cfg.clamp,
+@@ -2183,7 +2212,11 @@ impl GpuMistral5 {
+                         unique.push(id);
+                     }
+                 }
+-                let loaded = c.ensure_experts_resident_2(&et.switch_names, &unique, et.plane_bytes)?;
++                let loaded = if self.mxfp4_experts {
++                    c.ensure_mxfp4_experts_resident_2(&et.switch_names, &unique, et.plane_bytes)?
++                } else {
++                    c.ensure_experts_resident_2(&et.switch_names, &unique, et.plane_bytes)?
++                };
+                 if !loaded {
+                     return Err(format!(
+                         "Mistral 5 expert cache too small to hold {} active experts at layer {ml}",

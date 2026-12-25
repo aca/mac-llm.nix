@@ -1,0 +1,42 @@
+--- a/src/server.rs
++++ b/src/server.rs
+@@ -2137,6 +2137,8 @@
+             let key = k.trim().to_ascii_lowercase();
+             let val = v.trim();
+             match key.as_str() {
++                // Only the local router should contact this server. Reject browser origins before reading the body.
++                "origin" => return Err(HttpReadErr::BadRequest("browser requests disabled".into())),
+                 "content-length" => {
+                     let len = val
+                         .parse::<usize>()
+@@ -2211,9 +2213,6 @@
+         "HTTP/1.1 {status} {reason}\r\n\
+          Content-Type: application/json\r\n\
+          Content-Length: {}\r\n\
+-         Access-Control-Allow-Origin: *\r\n\
+-         Access-Control-Allow-Headers: *\r\n\
+-         Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
+          Connection: close\r\n\r\n",
+         payload.len()
+     );
+@@ -2224,10 +2223,6 @@
+ 
+ fn write_cors_preflight(stream: &mut TcpStream) {
+     let resp = "HTTP/1.1 204 No Content\r\n\
+-                Access-Control-Allow-Origin: *\r\n\
+-                Access-Control-Allow-Headers: *\r\n\
+-                Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
+-                Access-Control-Max-Age: 86400\r\n\
+                 Content-Length: 0\r\n\
+                 Connection: close\r\n\r\n";
+     let _ = stream.write_all(resp.as_bytes());
+@@ -2239,9 +2234,6 @@
+                Content-Type: text/event-stream; charset=utf-8\r\n\
+                Cache-Control: no-cache\r\n\
+                X-Accel-Buffering: no\r\n\
+-               Access-Control-Allow-Origin: *\r\n\
+-               Access-Control-Allow-Headers: *\r\n\
+-               Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
+                Connection: close\r\n\r\n";
+     stream.write_all(hdr.as_bytes())?;
+     stream.flush()

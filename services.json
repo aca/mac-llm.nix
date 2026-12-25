@@ -1,0 +1,369 @@
+{
+  "siri-ai": {
+    "agents": [
+      "assistantd",
+      "assistant_cdmd",
+      "assistant_service",
+      "siriactionsd",
+      "siriappintentsd",
+      "siriinferenced",
+      "siriknowledged",
+      "sirittsd",
+      "SiriTTSTrainingAgent",
+      "siriusergroundingd",
+      "campo",
+      "generativeexperiencesd",
+      "GenerativeFunctions.agentstored",
+      "intelligencecontextd",
+      "intelligenceflowd",
+      "intelligenceplatformd",
+      "intelligencetasksd",
+      "knowledgeconstructiond",
+      "ModelCatalogAgent",
+      "parsecd",
+      "parsec-fbf",
+      "privatecloudcomputed",
+      "proactived",
+      "proactiveeventtrackerd",
+      "suggestd",
+      "textunderstandingd",
+      "visualintelligenced",
+      "voicebankingd",
+      "imageplaygroundd",
+      "triald",
+      "siri.context.service",
+      "mlhostd",
+      "ciphermld"
+    ],
+    "daemons": [
+      "modelmanagerd",
+      "modelcatalogd",
+      "corespeechd_system",
+      "triald.system"
+    ]
+  },
+  "suggestions": {
+    "agents": [
+      "knowledge-agent",
+      "duetexpertd",
+      "routined",
+      "recentsd",
+      "synapse.contentlinkingd",
+      "liveactivitiesd"
+    ]
+  },
+  "spotlight": {
+    "agents": [
+      "Spotlight",
+      "corespotlightd",
+      "managedcorespotlightd",
+      "corespotlightservice",
+      "spotlightknowledged",
+      "spotlightknowledged.importer",
+      "spotlightknowledged.updater",
+      "metadata.mdbulkimport",
+      "metadata.mdwrite"
+    ],
+    "daemons": [
+      "metadata.mds"
+    ]
+  },
+  "photos": {
+    "agents": [
+      "photoanalysisd",
+      "photolibraryd",
+      "cloudphotod",
+      "mediaanalysisd"
+    ]
+  },
+  "music": {
+    "agents": [
+      "itunescloudd",
+      "AMPLibraryAgent",
+      "AMPArtworkAgent"
+    ]
+  },
+  "home": {
+    "agents": [
+      "homed",
+      "homeenergyd",
+      "homeeventsd"
+    ]
+  },
+  "news-weather": {
+    "agents": [
+      "weatherd",
+      "tipsd",
+      "financed",
+      "newsd"
+    ]
+  },
+  "mail": {
+    "agents": [
+      "email.maild",
+      "icloudmailagent"
+    ]
+  },
+  "messages": {
+    "agents": [
+      "imagent",
+      "imcore.imtransferagent",
+      "stickersd",
+      "StatusKitAgent",
+      "sociallayerd",
+      "businessservicesd",
+      "telephonyutilities.callservicesd"
+    ]
+  },
+  "calendar": {
+    "agents": [
+      "calaccessd",
+      "remindd"
+    ]
+  },
+  "translate": {
+    "agents": [
+      "translationd"
+    ]
+  },
+  "safari": {
+    "agents": [
+      "SafariBookmarksSyncAgent",
+      "SafariLaunchAgent",
+      "SafariNotificationAgent",
+      "SafariHistoryServiceAgent",
+      "Safari.History",
+      "Safari.PasswordBreachAgent",
+      "Safari.SafeBrowsing.Service"
+    ]
+  },
+  "family": {
+    "agents": [
+      "ScreenTimeAgent",
+      "ScreenTimeSettingsAgent",
+      "UsageTrackingAgent",
+      "askpermissiond",
+      "AskPermissionUI",
+      "familycircled",
+      "familynotificationd",
+      "familycontrols.useragent",
+      "FamilyControlsAgent",
+      "ManagedSettingsAgent",
+      "studentd",
+      "assessmentagent"
+    ],
+    "daemons": [
+      "familycontrols"
+    ]
+  },
+  "find-my": {
+    "agents": [
+      "findmy.findmylocateagent",
+      "findmymacmessenger",
+      "icloud.findmydeviced.findmydevice-user-agent",
+      "icloud.searchpartyuseragent"
+    ],
+    "daemons": [
+      "findmymacd",
+      "findmy.findmybeaconingd",
+      "icloud.findmydeviced",
+      "icloud.searchpartyd"
+    ]
+  },
+  "icloud": {
+    "agents": [
+      "cloudd",
+      "bird",
+      "icloudwebd",
+      "iCloudNotificationAgent",
+      "iCloudUserNotificationsd",
+      "cloudsettingssyncagent",
+      "protectedcloudstorage.protectedcloudkeysyncing",
+      "networkserviceproxy",
+      "SecureBackupDaemon",
+      "transparencyd",
+      "swtransparencyd",
+      "replicatord"
+    ],
+    "daemons": [
+      "cloudd"
+    ]
+  },
+  "push": {
+    "daemons": [
+      "apsd"
+    ]
+  },
+  "app-store": {
+    "agents": [
+      "appstoreagent",
+      "amsaccountsd",
+      "amsondevicestoraged",
+      "appplaceholdersyncd"
+    ],
+    "daemons": [
+      "appstored",
+      "AppStoreDaemon.StorePrivilegedODRService"
+    ]
+  },
+  "airplay": {
+    "agents": [
+      "AirPlayReceiverLaunchAgent",
+      "AirPlayUIAgent"
+    ]
+  },
+  "iphone": {
+    "agents": [
+      "cmio.ContinuityCaptureAgent",
+      "AMPDeviceDiscoveryAgent"
+    ]
+  },
+  "analytics": {
+    "agents": [
+      "analyticsagent",
+      "inputanalyticsd",
+      "geoanalyticsd",
+      "feedbackd",
+      "metrickitd",
+      "diagnosticextensionsd",
+      "dprivacyd",
+      "ndoagent"
+    ],
+    "daemons": [
+      "analyticsd",
+      "audioanalyticsd",
+      "wifianalyticsd",
+      "cloudtelemetryd",
+      "rtcreportingd",
+      "SubmitDiagInfo",
+      "osanalytics.osanalyticshelper",
+      "ReportCrash.Root",
+      "spindump",
+      "dprivacyd",
+      "symptomsd-diag",
+      "diagnosticservicesd",
+      "systemstats.analysis",
+      "PerfPowerServices",
+      "PerfPowerTelemetryClientRegistrationService"
+    ]
+  },
+  "ads": {
+    "agents": [
+      "ap.promotedcontentd",
+      "ap.adprivacyd"
+    ],
+    "daemons": [
+      "adid"
+    ]
+  },
+  "followup": {
+    "agents": [
+      "followupd",
+      "mobilerepaird"
+    ]
+  },
+  "time-machine": {
+    "daemons": [
+      "backupd",
+      "backupd-helper"
+    ]
+  },
+  "nfc-pay": {
+    "agents": [
+      "passd"
+    ],
+    "daemons": [
+      "nfcd",
+      "seld",
+      "nearbyd"
+    ]
+  },
+  "gamepad": {
+    "daemons": [
+      "GameController.gamecontrollerd",
+      "gamepolicyd"
+    ]
+  },
+  "accessory-firmware": {
+    "daemons": [
+      "accessoryupdaterd",
+      "uarpd",
+      "uarpassetmanagerd"
+    ]
+  },
+  "maps": {
+    "agents": [
+      "Maps.mapspushd",
+      "Maps.mapssyncd",
+      "maps.destinationd"
+    ]
+  },
+  "clock": {
+    "agents": [
+      "mobiletimerd"
+    ]
+  },
+  "power-chime": {
+    "agents": [
+      "powerchime"
+    ]
+  },
+  "accessibility": {
+    "agents": [
+      "accessibility.AXVisualSupportAgent",
+      "accessibility.heard",
+      "accessibility.LiveTranscriptionAgent",
+      "accessibility.dfrhud",
+      "AccessibilityVisualsAgent",
+      "AccessibilityUIServer",
+      "universalaccessd",
+      "universalaccesscontrol",
+      "universalaccessAuthWarn",
+      "VoiceOver"
+    ]
+  },
+  "remote-desktop": {
+    "agents": [
+      "RemoteDesktop.agent",
+      "screensharing.agent",
+      "screensharing.menuextra",
+      "screensharing.MessagesAgent",
+      "ssinvitationagent",
+      "screensharing.liveactivityextra"
+    ],
+    "daemons": [
+      "screensharing",
+      "RemoteDesktop.PrivilegeProxy"
+    ]
+  },
+  "network-extras": {
+    "daemons": [
+      "netbiosd",
+      "Kerberos.kdc",
+      "managedappdistributiond",
+      "AssetCacheLocatorService",
+      "AssetCacheManagerService",
+      "AssetCacheTetheratorService"
+    ]
+  },
+  "app-intents": {
+    "agents": [
+      "linkd"
+    ]
+  },
+  "widgets": {
+    "agents": [
+      "chronod"
+    ]
+  },
+  "voices": {
+    "agents": [
+      "accessibility.axassetsd"
+    ]
+  },
+  "dictation": {
+    "agents": [
+      "corespeechd"
+    ]
+  }
+}
